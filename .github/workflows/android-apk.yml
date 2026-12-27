@@ -15,6 +15,8 @@ jobs:
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -39,9 +41,16 @@ jobs:
           export_debug: true
           use_preset_export_path: true
 
+      - name: Verify APK exists
+        run: |
+          echo "Checking exported APK..."
+          ls -lah .build/
+          test -f .build/WatercolorJourney.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: WatercolorJourney-Android
-          path: build/WatercolorJourney.apk
+          path: .build/WatercolorJourney.apk
+          include-hidden-files: true
           if-no-files-found: error
