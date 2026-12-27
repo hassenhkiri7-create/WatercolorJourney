@@ -1,3 +1,4 @@
+
 name: Build WatercolorJourney Android APK
 
 on:
@@ -47,6 +48,9 @@ jobs:
             "build-tools;36.1.0" \
             "ndk;29.0.14206865"
 
+      - name: Prepare export folder
+        run: mkdir -p build
+
       - name: Export Android APK
         uses: firebelley/godot-export@v8.0.0
         with:
@@ -60,13 +64,12 @@ jobs:
       - name: Verify APK exists
         run: |
           echo "Checking exported APK..."
-          ls -lah .build/
-          test -f .build/WatercolorJourney.apk
+          ls -lah build/
+          test -f build/WatercolorJourney.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: WatercolorJourney-Android
-          path: .build/WatercolorJourney.apk
-          include-hidden-files: true
+          path: build/WatercolorJourney.apk
           if-no-files-found: error
