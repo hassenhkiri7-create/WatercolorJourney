@@ -1,0 +1,62 @@
+extends Node2D
+
+@export var width: float = 512.0
+@export var height: float = 200.0
+@export var points: PackedVector2Array = []
+
+var dragging_index: int = -1
+@onready var poly: Polygon2D = $Polygon2D
+@onready var collision: CollisionPolygon2D = $StaticBody2D/CollisionPolygon2D
+
+func _ready() -> void:
+    if points.is_empty():
+        points = PackedVector2Array([
+            Vector2(0, 0),
+            Vector2(width * 0.5, -40),
+            Vector2(width, 0)
+        ])
+    _rebuild()
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventMouseButton:
+        var mb := event as InputEventMouseButton
+        if mb.button_index == MOUSE_BUTTON_LEFT:
+            if mb.pressed:
+                dragging_index = _nearest_point(get_local_mouse_position())
+            else:
+                dragging_index = -1
+                HintManager.notify_progress()
+    elif event is InputEventMouseMotion and dragging_index >= 0:
+        points[dragging_index] = get_local_mouse_position()
+        _rebuild()
+        _check_secret_reveal()
+
+func _nearest_point(pos: Vector2) -> int:
+    var best := -1
+    var best_d := 60.0
+    for i in points.size():
+        var d := pos.distance_to(points[i])
+        if d < best_d:
+            best_d = d
+            best = i
+    return best
+
+func _rebuild() -> void:
+    var shape := PackedVector2Array(points)
+    shape.append(Vector2(width, height))
+    shape.append(Vector2(0, height))
+    poly.polygon = shape
+    if collision:
+        collision.polygon = shape
+
+func _check_secret_reveal() -> void:
+    if points.size() < 2:
+        return
+    var lowest = points[0]
+    for p in points:
+        if p.y > lowest.y:
+            lowest = p
+    if lowest.y > 40.0:
+        var finder = get_tree().current_scene.get_node_or_null("SecretFinder")
+        if finder:
+            finder.check_reveal(to_global(lowest))

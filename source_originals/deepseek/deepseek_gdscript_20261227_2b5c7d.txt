@@ -1,0 +1,50 @@
+extends CanvasLayer
+
+@onready var ar_btn: Button = $Panel/VBox/LangRow/AR
+@onready var en_btn: Button = $Panel/VBox/LangRow/EN
+@onready var fr_btn: Button = $Panel/VBox/LangRow/FR
+@onready var hints_toggle: CheckButton = $Panel/VBox/HintsToggle
+@onready var voice_toggle: CheckButton = $Panel/VBox/VoiceToggle
+@onready var music_slider: HSlider = $Panel/VBox/MusicSlider
+@onready var sfx_slider: HSlider = $Panel/VBox/SfxSlider
+@onready var close_btn: Button = $Panel/VBox/CloseBtn
+
+func _ready() -> void:
+    ar_btn.pressed.connect(func(): _set_lang("ar"))
+    en_btn.pressed.connect(func(): _set_lang("en"))
+    fr_btn.pressed.connect(func(): _set_lang("fr"))
+    close_btn.pressed.connect(func(): queue_free())
+
+    hints_toggle.button_pressed = SaveManager.get_setting("hints_enabled", true)
+    hints_toggle.toggled.connect(func(v):
+        SaveManager.set_setting("hints_enabled", v)
+        HintManager.enabled = v
+    )
+
+    voice_toggle.button_pressed = SaveManager.get_setting("voice_enabled", true)
+    voice_toggle.toggled.connect(func(v):
+        SaveManager.set_setting("voice_enabled", v)
+        if not v:
+            VoiceGenerator.stop_speaking()
+    )
+
+    music_slider.value = SaveManager.get_setting("music", 0.6)
+    music_slider.value_changed.connect(func(v):
+        SaveManager.set_setting("music", v)
+    )
+
+    sfx_slider.value = SaveManager.get_setting("sfx", 0.9)
+    sfx_slider.value_changed.connect(func(v):
+        SaveManager.set_setting("sfx", v)
+
+    _highlight_current_lang()
+
+func _set_lang(lang: String) -> void:
+    DialogueManager.set_language(lang)
+    _highlight_current_lang()
+
+func _highlight_current_lang() -> void:
+    var cur = DialogueManager.current_lang
+    ar_btn.modulate = Color(1, 1, 1) if cur == "ar" else Color(0.7, 0.7, 0.7)
+    en_btn.modulate = Color(1, 1, 1) if cur == "en" else Color(0.7, 0.7, 0.7)
+    fr_btn.modulate = Color(1, 1, 1) if cur == "fr" else Color(0.7, 0.7, 0.7)

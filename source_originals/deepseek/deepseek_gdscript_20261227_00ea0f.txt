@@ -1,0 +1,138 @@
+extends Node2D
+
+const COL_BODY  := Color("#9C8B7A")
+const COL_BELLY := Color("#F2E8D5")
+const COL_DARK  := Color("#5C4A3A")
+const COL_EYE   := Color("#2E4A5C")
+const COL_NOSE  := Color("#D96A5B")
+const COL_EAR   := Color("#E8B4A8")
+
+var state: String = "idle":
+    set(v):
+        if state != v:
+            state = v
+            queue_redraw()
+
+var facing: int = 1:
+    set(v):
+        facing = v
+        queue_redraw()
+
+var night_mix: float = 0.0:
+    set(v):
+        night_mix = clamp(v, 0.0, 1.0)
+        queue_redraw()
+
+var _t: float = 0.0
+var _state_t: float = 0.0
+
+func _process(delta: float) -> void:
+    _t += delta
+    _state_t += delta
+    queue_redraw()
+
+func _draw() -> void:
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
+    match state:
+        "walk":  _draw_walk()
+        "sit":   _draw_sit()
+        "sleep": _draw_sleep()
+        "meow":  _draw_alert()
+        _:       _draw_idle()
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _col(c: Color) -> Color:
+    return c.darkened(night_mix * 0.35)
+
+func _ellipse(center: Vector2, rx: float, ry: float, color: Color, seg: int = 24) -> void:
+    var pts := PackedVector2Array()
+    for i in range(seg):
+        var a := TAU * float(i) / float(seg)
+        pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+    draw_colored_polygon(pts, color)
+
+func _triangle(a: Vector2, b: Vector2, c: Vector2, color: Color) -> void:
+    draw_colored_polygon(PackedVector2Array([a, b, c]), color)
+
+func _draw_legs(phase: float, back_legs: bool) -> void:
+    var col := _col(COL_DARK)
+    var legs := []
+    if back_legs:
+        legs = [Vector2(-10, 6), Vector2(10, 6)]
+    else:
+        legs = [Vector2(-14, 4), Vector2(14, 4)]
+    for i in legs.size():
+        var base := legs[i]
+        var swing := sin(_t * 8.0 + i * PI + phase * PI) * 3.0
+        var p := base + Vector2(swing, 0)
+        draw_line(p, p + Vector2(0, 12), col, 3.0)
+
+func _draw_body(breathe: float = 0.0) -> void:
+    _ellipse(Vector2(0, -4 - breathe), 22, 13, _col(COL_BODY))
+    _ellipse(Vector2(0, -1 - breathe), 14, 8, _col(COL_BELLY))
+
+func _draw_head(offset: Vector2 = Vector2.ZERO, alert: bool = false) -> void:
+    var head_c := Vector2(20, -14) + offset
+    var ear_h := -10 if not alert else -14
+    _triangle(head_c + Vector2(-6, -8), head_c + Vector2(-9, ear_h - 8), head_c + Vector2(-2, -10), _col(COL_BODY))
+    _triangle(head_c + Vector2(6, -8),  head_c + Vector2(9, ear_h - 8),  head_c + Vector2(2, -10),  _col(COL_BODY))
+    _triangle(head_c + Vector2(-6, -9), head_c + Vector2(-7, ear_h - 7), head_c + Vector2(-3, -10), _col(COL_EAR))
+    _triangle(head_c + Vector2(6, -9),  head_c + Vector2(7, ear_h - 7),  head_c + Vector2(3, -10),  _col(COL_EAR))
+    _ellipse(head_c, 12, 11, _col(COL_BODY))
+    _ellipse(head_c + Vector2(6, 3), 5, 4, _col(COL_BELLY))
+    var eye_y := -2 if not alert else -4
+    _ellipse(head_c + Vector2(2, eye_y), 1.8, 2.4, _col(COL_EYE))
+    _ellipse(head_c + Vector2(9, eye_y), 1.8, 2.4, _col(COL_EYE))
+    _triangle(head_c + Vector2(7, 3), head_c + Vector2(9, 3), head_c + Vector2(8, 5), _col(COL_NOSE))
+
+func _draw_tail(wag: float = 0.0) -> void:
+    var col := _col(COL_BODY)
+    var pts := PackedVector2Array()
+    var base := Vector2(-20, -6)
+    for i in range(10):
+        var t := float(i) / 9.0
+        var p := base + Vector2(-t * 14.0, -sin(t * PI) * 12.0 - t * 4.0)
+        p.x += sin(_t * 4.0 + t * PI) * wag * 3.0
+        pts.append(p)
+    draw_polyline(pts, col, 4.0)
+
+func _draw_idle() -> void:
+    var breathe := sin(_t * 2.0) * 0.8
+    _draw_tail(0.3)
+    _draw_legs(0.0, true)
+    _draw_body(breathe)
+    _draw_legs(0.0, false)
+    _draw_head(Vector2(0, breathe * 0.5))
+
+func _draw_walk() -> void:
+    var bob := sin(_t * 10.0) * 1.5
+    _draw_tail(0.8)
+    _draw_legs(0.0, true)
+    _draw_body(bob)
+    _draw_legs(1.0, false)
+    _draw_head(Vector2(0, bob * 0.5))
+
+func _draw_sit() -> void:
+    var breathe := sin(_t * 2.0) * 0.6
+    _draw_tail(0.2)
+    _ellipse(Vector2(-4, -4), 20, 14, _col(COL_BODY))
+    _ellipse(Vector2(-2, 2), 12, 9, _col(COL_BELLY))
+    _draw_legs(0.0, false)
+    _ellipse(Vector2(8, -10 + breathe), 10, 12, _col(COL_BODY))
+    _draw_head(Vector2(4, -18 + breathe))
+    _draw_tail(0.1)
+
+func _draw_sleep() -> void:
+    var breathe := sin(_t * 1.0) * 0.9
+    _draw_tail(0.05)
+    _ellipse(Vector2(0, -2), 26, 12 + breathe, _col(COL_BODY))
+    _ellipse(Vector2(2, 2), 16, 7, _col(COL_BELLY))
+    _draw_head(Vector2(14, -2), false)
+
+func _draw_alert() -> void:
+    _draw_tail(0.6)
+    _draw_legs(0.0, true)
+    _draw_body(0.0)
+    _draw_legs(0.0, false)
+    _draw_head(Vector2(0, -4), true)
+    _ellipse(Vector2(26, -9), 2.5, 3.0, _col(COL_NOSE))

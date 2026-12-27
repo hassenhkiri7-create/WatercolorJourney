@@ -1,0 +1,54 @@
+extends Node2D
+
+@export var kind: String = "bush"
+
+var _t: float = 0.0
+var _appear: float = 0.0
+
+func _process(delta: float) -> void:
+    _t += delta
+    _appear = min(1.0, _appear + delta * 2.0)
+    queue_redraw()
+
+func _draw() -> void:
+    match kind:
+        "house": _draw_house()
+        "letter": _draw_letter()
+        "photo": _draw_photo()
+        _: _draw_bush()
+
+func _draw_house() -> void:
+    var s = _appear
+    draw_rect(Rect2(-40 * s, -50 * s, 80 * s, 60 * s), Color("#C97B4A"))
+    var roof = PackedVector2Array([Vector2(-50 * s, -50 * s), Vector2(0, -80 * s), Vector2(50 * s, -50 * s)])
+    draw_colored_polygon(roof, Color("#8B4A2A"))
+    draw_rect(Rect2(-10 * s, -15 * s, 20 * s, 25 * s), Color("#5C4A3A"))
+    draw_rect(Rect2(15 * s, -35 * s, 12 * s, 12 * s), Color("#E8B44A"))
+    var smoke_y = -80 * s - sin(_t * 2.0) * 5.0
+    draw_circle(Vector2(0, smoke_y), 6, Color(0.8, 0.8, 0.8, 0.4))
+
+func _draw_letter() -> void:
+    var s = _appear
+    var bob = sin(_t * 3.0) * 3.0
+    draw_rect(Rect2(-20 * s, -12 * s + bob, 40 * s, 24 * s), Color("#F2E8D5"))
+    draw_rect(Rect2(-20 * s, -12 * s + bob, 40 * s, 24 * s), Color("#D96A5B"), false, 2)
+    draw_line(Vector2(-20 * s, -12 * s + bob), Vector2(0, bob), Color("#D96A5B"), 1.5)
+    draw_line(Vector2(20 * s, -12 * s + bob), Vector2(0, bob), Color("#D96A5B"), 1.5)
+
+func _draw_photo() -> void:
+    var s = _appear
+    draw_rect(Rect2(-30 * s, -20 * s, 60 * s, 40 * s), Color("#5C4A3A"))
+    draw_rect(Rect2(-26 * s, -16 * s, 52 * s, 32 * s), Color("#F2E8D5"))
+    draw_circle(Vector2(-10 * s, 0), 6 * s, Color("#9C8B7A"))
+    draw_circle(Vector2(10 * s, 0), 6 * s, Color("#9C8B7A"))
+    draw_circle(Vector2(-10 * s, 0), 3 * s, Color("#5C4A3A"))
+    draw_circle(Vector2(10 * s, 0), 3 * s, Color("#5C4A3A"))
+
+func _draw_bush() -> void:
+    var s = _appear
+    for i in range(3):
+        var offset = Vector2((i - 1) * 12, 0)
+        draw_circle(offset * s, 10 * s, Color("#6B8E7F"))
+    for i in range(5):
+        var a = float(i) / 5.0 * TAU
+        draw_circle(Vector2(cos(a) * 10, sin(a) * 10) * s, 3 * s, Color("#D96A5B"))

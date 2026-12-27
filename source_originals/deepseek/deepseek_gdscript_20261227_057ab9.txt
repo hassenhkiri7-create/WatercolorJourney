@@ -1,0 +1,85 @@
+extends CharacterBody2D
+
+@export var flee_distance: float = 90.0
+@export var flee_speed: float = 100.0
+@export var gravity: float = 900.0
+@export var flee_duration: float = 1.5
+
+enum State { GRAZE, FLEE }
+var state: State = State.GRAZE
+var player: Node2D
+var _flee_timer: float = 0.0
+var _t: float = 0.0
+var facing: int = 1
+
+func _ready() -> void:
+    var root = get_tree().current_scene
+    if root:
+        player = root.get_node_or_null("Player")
+
+func _physics_process(delta: float) -> void:
+    _t += delta
+    velocity.y += gravity * delta
+
+    if player == null:
+        move_and_slide()
+        return
+
+    var dist = player.global_position.distance_to(global_position)
+
+    match state:
+        State.GRAZE:
+            velocity.x = move_toward(velocity.x, 0.0, 800 * delta)
+            if dist < flee_distance:
+                state = State.FLEE
+                _flee_timer = flee_duration
+        State.FLEE:
+            var away_x = sign(global_position.x - player.global_position.x)
+            if away_x == 0:
+                away_x = 1
+            velocity.x = away_x * flee_speed
+            facing = -1 if away_x < 0 else 1
+            _flee_timer -= delta
+            if _flee_timer <= 0:
+                state = State.GRAZE
+
+    move_and_slide()
+    queue_redraw()
+
+func _draw() -> void:
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
+
+    var wool_color = Color("#F2E8D5")
+    var wool_shadow = Color("#D9CBB0")
+    var face_color = Color("#5C4A3A")
+    var leg_color = Color("#8B6F47")
+
+    var bob = sin(_t * 3.0) * 1.0 if state == State.GRAZE else abs(sin(_t * 12.0)) * 2.0
+
+    # legs
+    draw_line(Vector2(-10, 6), Vector2(-10, 16), leg_color, 3)
+    draw_line(Vector2(10, 6), Vector2(10, 16), leg_color, 3)
+
+    # fluffy body
+    var by = -bob
+    _ellipse(Vector2(0, by - 4), 22, 15, wool_color)
+    _ellipse(Vector2(-10, by - 8), 10, 8, wool_color)
+    _ellipse(Vector2(10, by - 8), 10, 8, wool_color)
+    _ellipse(Vector2(0, by - 12), 12, 8, wool_color)
+    _ellipse(Vector2(-8, by - 2), 8, 6, wool_shadow)
+
+    # head
+    var head = Vector2(20, by - 8)
+    _ellipse(head, 8, 7, face_color)
+    _ellipse(head + Vector2(-6, -4), 4, 2, face_color)
+    _ellipse(head + Vector2(4, -2), 1.5, 2, Color("#000000"))
+
+    # tail
+    _ellipse(Vector2(-24, by - 6), 6, 5, wool_color)
+
+func _ellipse(center: Vector2, rx: float, ry: float, color: Color, seg: int = 20) -> void:
+    var pts = PackedVector2Array()
+    for i in range(seg):
+        var a = TAU * float(i) / float(seg)
+        pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+    draw_colored_polygon(pts, color)

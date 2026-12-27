@@ -1,0 +1,57 @@
+extends Node2D
+
+const SCENE_KEYS := ["intro_1", "intro_2", "intro_3", "intro_4", "intro_5"]
+const COLORS := [
+    {"bg": Color("#F2E8D5"), "accent": Color("#5B8FA8")},
+    {"bg": Color("#E8D9BC"), "accent": Color("#9C8B7A")},
+    {"bg": Color("#F2E8D5"), "accent": Color("#D96A5B")},
+    {"bg": Color("#E8D9BC"), "accent": Color("#E8B44A")},
+    {"bg": Color("#F2E8D5"), "accent": Color("#C97B4A")},
+]
+
+var _index: int = 0
+var _t: float = 0.0
+var _scene_duration: float = 8.0
+var _fade: float = 1.0
+var _phase: String = "in"
+var _hud: CanvasLayer = null
+
+func _ready() -> void:
+    var hud_scene = load("res://scenes/DialogueHUD.tscn")
+    if hud_scene:
+        _hud = hud_scene.instantiate()
+        add_child(_hud)
+    DialogueManager.say(SCENE_KEYS[0], "neutral", 6.0)
+
+func _process(delta: float) -> void:
+    _t += delta
+    if _phase == "in":
+        _fade = move_toward(_fade, 0.0, delta * 1.5)
+        if _fade <= 0.0:
+            _phase = "hold"
+    elif _phase == "hold":
+        if _t > _scene_duration - 2.0:
+            _phase = "out"
+    elif _phase == "out":
+        _fade = move_toward(_fade, 1.0, delta * 1.5)
+        if _fade >= 1.0:
+            _index += 1
+            if _index >= SCENE_KEYS.size():
+                get_tree().change_scene_to_file("res://scenes/World.tscn")
+                return
+            _t = 0.0
+            _phase = "in"
+            DialogueManager.clear()
+            DialogueManager.say(SCENE_KEYS[_index], "neutral", 6.0)
+    queue_redraw()
+
+func _draw() -> void:
+    var c = COLORS[_index]
+    draw_rect(Rect2(0, 0, 1280, 720), c.bg)
+    for i in range(20):
+        var alpha = 0.04 * (1.0 - float(i) / 20.0)
+        draw_rect(Rect2(i * 64, 0, 64, 720), Color(c.accent.r, c.accent.g, c.accent.b, alpha))
+    var progress = float(_index) / float(SCENE_KEYS.size())
+    draw_rect(Rect2(0, 700, 1280 * progress, 4), Color(c.accent.r, c.accent.g, c.accent.b, 0.5))
+    if _fade > 0:
+        draw_rect(Rect2(0, 0, 1280, 720), Color(c.bg.r, c.bg.g, c.bg.b, _fade))

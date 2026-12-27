@@ -1,0 +1,28 @@
+extends Polygon2D
+
+@export var wave_height: float = 7.0
+@export var wave_freq: float = 0.018
+@export var wave_speed: float = 0.7
+@export var width: float = 1280.0
+@export var height: float = 300.0
+@export var segments: int = 64
+
+var _t: float = 0.0
+
+func _ready() -> void:
+    _rebuild()
+
+func _process(delta: float) -> void:
+    _t += delta
+    _rebuild()
+
+func _rebuild() -> void:
+    var pts := PackedVector2Array()
+    for i in range(segments + 1):
+        var x := width * float(i) / float(segments)
+        var y := sin(x * wave_freq + _t * wave_speed) * wave_height
+        y += sin(x * wave_freq * 2.3 - _t * wave_speed * 0.7) * wave_height * 0.35
+        pts.append(Vector2(x, y))
+    pts.append(Vector2(width, height))
+    pts.append(Vector2(0, height))
+    polygon = pts

@@ -1,0 +1,27 @@
+extends Node
+
+signal achievement_unlocked(id: String, title: String)
+
+const LIST := {
+    "first_steps": {"title": "الخطوات الأولى", "desc": "تحرّك للمرة الأولى"},
+    "first_hint": {"title": "أحتاج مساعدة", "desc": "استخدم أول تلميح"},
+    "sheep_friend": {"title": "صديق الخراف", "desc": "أخِف 10 خراف"},
+    "cat_lover": {"title": "محب القطط", "desc": "العب مع القط 5 مرات"},
+    "explorer": {"title": "مستكشف", "desc": "اكتشف 5 مفاجآت"},
+    "night_owl": {"title": "بومة الليل", "desc": "ابقَ مستيقظًا حتى الليل"},
+    "chapter_2": {"title": "داخل المنزل", "desc": "ادخل الفصل الثاني"},
+    "chapter_3": {"title": "قمة الجبل", "desc": "ادخل الفصل الثالث"},
+    "ending_seen": {"title": "النهاية", "desc": "شاهد النهاية"}
+}
+
+func unlock(id: String) -> void:
+    if not LIST.has(id):
+        return
+    if SaveManager.data["achievements"].has(id):
+        return
+    SaveManager.data["achievements"].append(id)
+    SaveManager.save_game()
+    emit_signal("achievement_unlocked", id, LIST[id].title)
+
+func is_unlocked(id: String) -> bool:
+    return SaveManager.data["achievements"].has(id)

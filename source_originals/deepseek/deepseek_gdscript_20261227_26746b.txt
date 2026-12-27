@@ -1,0 +1,73 @@
+extends Node
+
+# موسيقى خلفية برمجية (بيانو بسيط + أوتار)
+
+var _player: AudioStreamPlayer
+var _playback: AudioStreamGeneratorPlayback
+var _t: float = 0.0
+var _notes: Array = []
+var _current_note: int = 0
+var _note_timer: float = 0.0
+var _note_duration: float = 1.2
+var _envelope: float = 0.0
+
+const NOTES := [
+    261.63, 293.66, 329.63, 392.00, 440.00, 493.88, 523.25,
+    587.33, 659.25, 783.99, 880.00
+]
+
+func _ready() -> void:
+    _player = AudioStreamPlayer.new()
+    var gen = AudioStreamGenerator.new()
+    gen.mix_rate = 22050.0
+    gen.buffer_length = 0.2
+    _player.stream = gen
+    _player.volume_db = -22.0
+    add_child(_player)
+    _player.play()
+    _playback = _player.get_stream_playback()
+    _generate_melody()
+
+func _generate_melody() -> void:
+    _notes = []
+    var t = 0.0
+    for i in range(16):
+        var n = NOTES[randi() % NOTES.size()]
+        _notes.append({"freq": n, "dur": randf_range(0.8, 1.6)})
+        t += 1.0
+
+func _process(delta: float) -> void:
+    if _playback == null:
+        return
+    var vol = SaveManager.get_setting("music", 0.6)
+    _player.volume_db = linear_to_db(max(0.01, vol)) - 22.0
+
+    _t += delta
+    _note_timer += delta
+
+    if _notes.is_empty():
+        return
+
+    var cur = _notes[_current_note]
+    _envelope = clamp(_note_timer / 0.15, 0.0, 1.0)
+
+    if _note_timer >= cur.dur:
+        _note_timer = 0.0
+        _current_note = (_current_note + 1) % _notes.size()
+        _envelope = 0.0
+        if _current_note == 0:
+            _generate_melody()
+
+    var frames = _playback.get_frames_available()
+    if frames <= 0:
+        return
+    var buffer = PackedVector2Array()
+    var freq = cur.freq
+    for i in range(frames):
+        var st = _t + float(i) / 22050.0
+        var w = sin(st * TAU * freq) * 0.4
+        w += sin(st * TAU * freq * 2.0) * 0.2
+        w += sin(st * TAU * freq * 0.5) * 0.15
+        w *= _envelope
+        buffer.append(Vector2(w, w))
+    _playback.push_buffer(buffer)

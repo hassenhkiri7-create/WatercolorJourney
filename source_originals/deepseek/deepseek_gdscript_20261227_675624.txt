@@ -1,0 +1,52 @@
+extends Node2D
+
+@export var is_open: bool = false
+@export var window_width: float = 80.0
+@export var window_height: float = 100.0
+
+var _anim: float = 0.0
+var _target: float = 0.0
+
+const FRAME_COLOR = Color("#5C4A3A")
+const SHUTTER_COLOR = Color("#8B6F47")
+const SHUTTER_DARK = Color("#6B4F27")
+const INTERIOR_COLOR = Color("#F2E8D5")
+const INTERIOR_SHADOW = Color("#D9CBB0")
+
+func _ready() -> void:
+    _target = 1.0 if is_open else 0.0
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+        var local = get_local_mouse_position()
+        var half_w = window_width * 0.75
+        var half_h = window_height * 0.75
+        if abs(local.x) < half_w and abs(local.y) < half_h:
+            is_open = !is_open
+            _target = 1.0 if is_open else 0.0
+
+func _process(delta: float) -> void:
+    _anim = lerp(_anim, _target, delta * 6.0)
+    queue_redraw()
+
+func _draw() -> void:
+    var w = window_width
+    var h = window_height
+    var hw = w / 2.0
+    var hh = h / 2.0
+
+    # interior when open
+    if _anim > 0.05:
+        draw_rect(Rect2(-hw, -hh, w, h), INTERIOR_COLOR * Color(1, 1, 1, _anim))
+        draw_rect(Rect2(-hw, -hh, w, h * 0.3), INTERIOR_SHADOW * Color(1, 1, 1, _anim * 0.5))
+
+    # frame
+    draw_rect(Rect2(-hw, -hh, w, h), FRAME_COLOR, false, 4)
+
+    # shutters slide outward
+    var slide = _anim * hw
+    if _anim < 1.0:
+        draw_rect(Rect2(-hw - slide, -hh, hw, h), SHUTTER_COLOR)
+        draw_line(Vector2(-hw - slide + hw/2, -hh), Vector2(-hw - slide + hw/2, hh), SHUTTER_DARK, 2)
+        draw_rect(Rect2(slide, -hh, hw, h), SHUTTER_COLOR)
+        draw_line(Vector2(slide + hw/2, -hh), Vector2(slide + hw/2, hh), SHUTTER_DARK, 2)
